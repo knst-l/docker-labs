@@ -1,0 +1,24 @@
+services:
+  nginx:
+    image: nginx:alpine
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 2s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  tarantool:
+    image: course-tarantool:1
+    build: .
+    ports:
+      - "8086:8080"
+    volumes:
+      - cache-data:/var/lib/tarantool
+    depends_on:
+      nginx:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  cache-data:
