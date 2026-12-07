@@ -1,0 +1,12 @@
+{
+  "name": "kollatz-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node app.js"
+  },
+  "dependencies": {
+    "redis": "6.4.0"
+  }
+}
