@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { createClient } from 'redis';
 
 const page = readFileSync(new URL('./index.html', import.meta.url), 'utf8');
+const background = readFileSync(new URL('./background.jpg', import.meta.url));
 const redis = createClient({ url: 'redis://redis:6379' });
 redis.on('error', (error) => console.error('Redis:', error.message));
 await redis.connect();
@@ -21,6 +22,11 @@ function collatz(n) {
 
 http.createServer(async (request, response) => {
   const url = new URL(request.url, 'http://localhost');
+  if (url.pathname === '/background.jpg') {
+    response.writeHead(200, { 'Content-Type': 'image/jpeg' });
+    response.end(background);
+    return;
+  }
   if (url.pathname !== '/') {
     response.writeHead(404);
     response.end('Not found');
@@ -35,24 +41,27 @@ http.createServer(async (request, response) => {
   if (input !== null) {
     if (!/^\d+$/.test(input) || BigInt(input) === 0n) {
       status = 400;
-      result = '<p>Введите положительное целое число.</p>';
+      result = '<p class="message">Введите целое число больше нуля.</p>';
     } else {
       number = BigInt(input).toString();
       try {
         const key = `collatz:${number}`;
         let sequence = await redis.get(key);
-        const fromCache = sequence !== null;
-        if (!fromCache) {
+        if (sequence === null) {
           sequence = collatz(BigInt(number));
           await redis.set(key, sequence);
         }
-        const source = fromCache ? 'Получено из Redis' : 'Вычислено и сохранено в Redis';
-        const steps = sequence.split(' → ').length - 1;
-        result = `<h2>Результат</h2><p>${source}. Шагов: ${steps}.</p><p class="sequence">${sequence}</p>`;
+        const numbers = sequence.split(' → ');
+        const chain = numbers.map((n) => `<span>${n}</span>`).join('<i>→</i>');
+        result = `<section class="result">
+          <h2>Результат</h2>
+          <p class="steps">Шагов: ${numbers.length - 1}</p>
+          <div class="sequence">${chain}</div>
+        </section>`;
       } catch (error) {
         console.error(error);
         status = 500;
-        result = '<p>Не удалось получить результат.</p>';
+        result = '<p class="message">Не удалось получить результат.</p>';
       }
     }
   }

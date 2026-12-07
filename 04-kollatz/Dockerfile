@@ -3,7 +3,7 @@ FROM node:24-alpine
 WORKDIR /app
 COPY package*.json ./
 RUN npm ci --omit=dev
-COPY app.js index.html ./
+COPY app.js index.html background.jpg ./
 
 EXPOSE 3000
 CMD ["node", "app.js"]
